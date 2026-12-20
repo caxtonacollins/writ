@@ -5,6 +5,7 @@ import { actions, type Kind, type MarketData, type SeriesView } from "../lib/mar
 import { blackScholes } from "../lib/pricing";
 
 const DEFAULT_VOLATILITY_PERCENT = "60";
+const DEFAULT_AMOUNT = 100_000_000n;
 
 interface ChainProps {
   market: MarketData;
@@ -150,8 +151,10 @@ interface BuyFormProps {
 }
 
 function BuyForm({ series, address, busy, run, onClose }: BuyFormProps) {
-  const [amountText, setAmountText] = useState("10");
   const ask = series.asks[0];
+  const [amountText, setAmountText] = useState(() =>
+    formatUnits(ask && ask.amount < DEFAULT_AMOUNT ? ask.amount : DEFAULT_AMOUNT),
+  );
   if (!ask) {
     return null;
   }

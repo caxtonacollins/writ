@@ -13,9 +13,9 @@ Options let XLM holders earn yield by selling upside (covered calls) and let USD
 Writ removes the operator:
 
 - **Contract-held collateral.** Every option is fully backed the moment it is written. No admin function can move user funds.
-- **Permissionless settlement.** After expiry, anyone can call `settle`. The price comes from on-chain oracles, not a server.
+- **Permissionless, deterministic settlement.** After expiry, anyone can call `settle`. The contract looks up Reflector's first price at or after expiry, so the result does not depend on who settles or when.
 - **Tradable options.** Each series has its own SEP-41 token. Holders can sell, transfer or exercise without asking anyone.
-- **Dual-oracle check.** Reflector sets the settlement price; RedStone cross-checks it and blocks settlement if the two disagree beyond a set tolerance.
+- **Dual-oracle check.** Reflector sets the settlement price; RedStone cross-checks it and blocks settlement if the two disagree by more than 3%.
 - **No liquidations.** Full collateralization means no margin calls, health factors or liquidation bots.
 
 ### Who it's for
@@ -27,6 +27,8 @@ Writ removes the operator:
 | Trader / hedger | Buys a call or put | Defined-risk exposure to XLM price moves |
 
 ### How Writ differs from existing Stellar options products
+
+[Lusty](https://communityfund.stellar.org/submissions/rec3f7RaBpmtsN85N) already offers covered calls and cash-secured puts on XLM, priced with Reflector, so Writ is not the first options product on Stellar. The difference is who has to be trusted. As we understand its public submission, Lusty settles from a server and holds collateral in a distributor account. Writ does both in the contract.
 
 | | Server-settled products | Writ |
 |---|---|---|
@@ -63,7 +65,7 @@ flowchart LR
 2. **Write**: the writer deposits collateral (1 XLM per call, strike × 1 USDC per put) and receives option tokens.
 3. **Trade**: the writer posts an ask on the on-chain order book; buyers fill it with USDC. Partial fills are supported.
 4. **Close (optional)**: before expiry, a writer holding their own tokens can burn them and withdraw collateral.
-5. **Settle**: after expiry, anyone calls `settle`. The contract reads Reflector, requires the price timestamp to be at or after expiry, cross-checks RedStone, and records the settlement price.
+5. **Settle**: after expiry, anyone calls `settle`. The contract reads Reflector, takes its first 5-minute price at or after expiry, cross-checks RedStone, and records the price and its timestamp.
 6. **Exercise**: holders burn tokens and receive the payoff.
 7. **Reclaim**: writers withdraw whatever collateral the payoff did not use.
 
@@ -74,7 +76,7 @@ flowchart LR
 | Call | 1 XLM | `max(0, S − K) / S` XLM |
 | Put | `K` USDC | `max(0, K − S)` USDC |
 
-`S` is the settlement price and `K` the strike, both in USD per XLM. Holder payoffs round down; any dust stays with writers.
+`S` is the settlement price and `K` the strike, both in USD per XLM. Payoffs and reclaims round down and deposits round up, so a series can never owe more than it holds.
 
 ---
 
@@ -86,6 +88,7 @@ contracts/
   option-token/     Soroban SDK 28, OpenZeppelin fungible token per series
   mock-usdc/        Soroban SDK 28, testnet USDC with faucet
 app/                React + TypeScript frontend
+docs/               Oracle research and lifecycle proof
 keeper/             Settlement keeper (Node.js)
 scripts/            Deploy, seed and lifecycle scripts
 deployments/        Generated testnet contract IDs
@@ -130,15 +133,16 @@ Every row below is a real testnet transaction produced by `scripts/lifecycle.sh`
 
 | Tool | Version |
 |---|---|
-| Rust | stable, with `wasm32v1-none` target |
+| Rust | installed through [rustup](https://rustup.rs); `rust-toolchain.toml` selects 1.100.1 and the Wasm target |
 | Stellar CLI | 30.0.1 |
 | Node.js | 22.12 or later |
-| make | any |
+| make, jq, curl | any |
 
 ```bash
-rustup target add wasm32v1-none
 cargo install --locked stellar-cli --version 30.0.1
 ```
+
+Prebuilt CLI binaries are on the [release page](https://github.com/stellar/stellar-cli/releases/tag/v30.0.1).
 
 ### Build and test
 
@@ -149,7 +153,21 @@ make build
 make test
 ```
 
-### Deploy to testnet
+`make test` installs the app and keeper dependencies on its first run.
+
+### Run the app
+
+The repository already points at our testnet deployment, so you can skip deploying and go straight to the app:
+
+```bash
+cd app
+npm install
+npm run dev
+```
+
+Open http://localhost:5173, connect a testnet wallet (Freighter, Varial, xBull or Albedo), and open the Faucet tab for XLM and mUSDC. Then write or buy an option.
+
+### Deploy your own copy
 
 ```bash
 cp .env.example .env
@@ -158,31 +176,27 @@ make deploy
 make seed
 ```
 
-`make deploy` writes contract IDs to `deployments/testnet.json`. To reproduce the proof table end to end:
+`make deploy` writes contract IDs to `deployments/testnet.json` and skips anything already deployed from the same build. A market you deploy starts empty; `make seed` opens 12 series and posts asks on them. It takes a few minutes and can be run again to resume.
+
+To reproduce the proof table end to end, which waits about 10 minutes for a real expiry:
 
 ```bash
 make lifecycle
 ```
 
-### Run the app
-
-```bash
-cd app
-npm install
-npm run dev
-```
-
-Open http://localhost:5173, connect a testnet wallet (Freighter/Varial, xBull or Albedo), fund it with Friendbot and the mUSDC faucet, then write or buy an option.
-
 ### Run the keeper
 
+Create a funded account, put its secret key in `.env` as `KEEPER_SECRET`, and start the keeper:
+
 ```bash
+stellar keys generate keeper --network testnet --fund
+stellar keys secret keeper
 cd keeper
 npm install
 npm start
 ```
 
-The keeper watches for expired series and settles them. Set `KEEPER_SECRET` in `.env`.
+The keeper checks for expired series every 30 seconds and settles them.
 
 ---
 
@@ -194,22 +208,25 @@ make test
 
 Covers:
 
-- Every public function and every error path
+- Every public function and every contract error
 - Full lifecycles for calls and puts, in and out of the money, and at the strike
-- Oracle edge cases: stale primary, price before expiry, oracle disagreement, stale secondary, invalid price
-- Order book partial fills and cancellations
-- A property test that total payouts plus reclaims never exceed deposited collateral
-- Authorization on every state-changing call
+- Oracle edge cases: settling late, unaligned expiry, stale or invalid prices, oracle disagreement, stale or missing RedStone data
+- Order book partial fills, resale and cancellation
+- Property tests over random writers, strikes and prices: payouts plus reclaims never exceed the collateral
+- Authorization on every call that acts for a user
+- Black-Scholes pricing, amount parsing and the keeper's series selection
 
-CI runs formatting, Clippy, contract tests and frontend/keeper builds on every push.
+CI runs formatting, Clippy, contract tests, and the app and keeper builds on every push.
 
 ---
 
 ## Security and limitations
 
 - **Unaudited. Testnet only.** Do not deploy to mainnet or use with real funds.
-- **Latest-price oracle model.** The oracles expose only their latest price, so settlement uses the first valid price at or after expiry. Settlement should be called promptly; the bundled keeper does this.
-- **Secondary oracle freshness.** RedStone on testnet can update as rarely as every 12–24 hours. When its price is older than the configured limit, settlement proceeds on Reflector alone and the `settled` event records that the cross-check was skipped.
+- **Oracle history is limited.** Reflector kept about 20 hours of prices when we measured it. A series settled later than that uses the latest price instead, if it is at most 15 minutes old. Settling promptly avoids this, and the keeper does so.
+- **The cross-check can be skipped.** If RedStone has no valid price within 24 hours of the settlement price, settlement proceeds on Reflector alone and the `settled` event records `secondary_checked = false`.
+- **Oracle disagreement delays settlement.** While the two oracles differ by more than 3%, a series cannot settle and its collateral stays locked.
+- **Concurrent submissions can conflict.** Series and ask IDs are sequential. If two accounts create a series or post an ask in the same ledger, one transaction can fail without changing any balances and must be sent again.
 - **Single underlying.** XLM/USD only.
 - **European, cash-settled options only.** No early exercise.
 

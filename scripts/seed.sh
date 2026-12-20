@@ -82,5 +82,7 @@ seed_side writ-call-writer Call &
 calls=$!
 seed_side writ-put-writer Put &
 puts=$!
-wait "$calls"
-wait "$puts"
+failed=0
+wait "$calls" || failed=1
+wait "$puts" || failed=1
+((failed == 0)) || die "seeding is incomplete, run 'make seed' again to resume"

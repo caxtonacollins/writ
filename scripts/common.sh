@@ -7,6 +7,7 @@ DEPLOYMENT="$ROOT/deployments/testnet.json"
 UNIT=10000000
 TICK_SECONDS=300
 SUBMIT_ATTEMPTS=6
+SUBMIT_RETRY_SECONDS=5
 
 if [[ -f "$ROOT/.env" ]]; then
   set -a
@@ -68,7 +69,8 @@ submit() {
       return 0
     fi
     grep -q 'transaction submission failed' "$errors" || break
-    log "Submission conflict on $1, retrying ($attempt)"
+    log "Submission of $1 failed, retrying ($attempt)"
+    sleep "$SUBMIT_RETRY_SECONDS"
   done
   cat "$errors" >&2
   rm -f "$errors"
