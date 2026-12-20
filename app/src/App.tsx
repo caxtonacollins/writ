@@ -1,0 +1,98 @@
+import { useState } from "react";
+import { Chain } from "./components/Chain";
+import { Faucet } from "./components/Faucet";
+import { NoticeBar } from "./components/NoticeBar";
+import { Portfolio } from "./components/Portfolio";
+import { Write } from "./components/Write";
+import { useNow } from "./hooks/useNow";
+import { useWrit } from "./hooks/useWrit";
+import { contractUrl, MARKET_ID } from "./lib/config";
+import { formatUnits, formatUsd, shortAddress } from "./lib/format";
+
+const TABS = ["Chain", "Write", "Portfolio", "Faucet"] as const;
+type Tab = (typeof TABS)[number];
+
+export function App() {
+  const writ = useWrit();
+  const now = useNow();
+  const [tab, setTab] = useState<Tab>("Chain");
+  const { market, account, address, busy, run } = writ;
+
+  return (
+    <div className="page">
+      <header className="masthead">
+        <h1>Writ</h1>
+        <nav aria-label="Screens">
+          {TABS.map((name) => (
+            <button
+              key={name}
+              className="tab"
+              aria-current={tab === name ? "page" : undefined}
+              onClick={() => setTab(name)}
+            >
+              {name}
+            </button>
+          ))}
+        </nav>
+        <div className="account">
+          {account && (
+            <span className="balances">
+              {formatUnits(account.xlm)} XLM, {formatUnits(account.usdc)} mUSDC
+            </span>
+          )}
+          {address ? (
+            <button onClick={() => void writ.disconnect()}>
+              Disconnect {shortAddress(address)}
+            </button>
+          ) : (
+            <button className="primary" onClick={() => void writ.connect()}>
+              Connect wallet
+            </button>
+          )}
+        </div>
+      </header>
+
+      {writ.notice && <NoticeBar notice={writ.notice} onDismiss={writ.dismissNotice} />}
+      {writ.loadError && (
+        <p className="notice error" role="alert">
+          Could not load the market: {writ.loadError}. Retrying every 30 seconds.
+        </p>
+      )}
+
+      <main>
+        {!market && !writ.loadError && <p className="empty">Loading the market from testnet…</p>}
+        {market && (
+          <>
+            <p className="spot">
+              XLM <strong>{formatUsd(market.spot)}</strong> USD <span>Reflector oracle</span>
+            </p>
+            {tab === "Chain" && (
+              <Chain market={market} now={now} address={address} busy={busy} run={run} />
+            )}
+            {tab === "Write" && (
+              <Write market={market} now={now} address={address} busy={busy} run={run} />
+            )}
+            {tab === "Portfolio" && (
+              <Portfolio
+                market={market}
+                account={account}
+                now={now}
+                address={address}
+                busy={busy}
+                run={run}
+              />
+            )}
+            {tab === "Faucet" && <Faucet address={address} busy={busy} run={run} />}
+          </>
+        )}
+      </main>
+
+      <footer>
+        Stellar testnet only. Unaudited.{" "}
+        <a href={contractUrl(MARKET_ID)} target="_blank" rel="noreferrer">
+          Market contract
+        </a>
+      </footer>
+    </div>
+  );
+}

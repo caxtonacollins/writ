@@ -6,6 +6,7 @@ NETWORK=testnet
 DEPLOYMENT="$ROOT/deployments/testnet.json"
 UNIT=10000000
 TICK_SECONDS=300
+SUBMIT_ATTEMPTS=6
 
 if [[ -f "$ROOT/.env" ]]; then
   set -a
@@ -50,20 +51,28 @@ view() {
     --source "$DEPLOYER" --send=no -- "$@" 2>/dev/null
 }
 
-# Submits a transaction, prints its return value and stores its hash in TX_HASH.
-# Call it without a subshell when the hash is needed.
+# Submits a transaction, stores its return value in RESULT and its hash in TX_HASH.
+# Ids are sequential, so a transaction simulated before another account created a
+# series or ask can fail on submission. Those are simulated again; errors raised by
+# the contract during simulation are final.
 submit() {
-  local source="$1" contract="$2" errors
+  local source="$1" contract="$2" errors attempt
   shift 2
   errors="$(mktemp)"
-  if ! RESULT="$(stellar contract invoke --id "$contract" --network "$NETWORK" \
-    --source "$source" --send=yes -- "$@" 2>"$errors")"; then
-    cat "$errors" >&2
-    rm -f "$errors"
-    return 1
-  fi
-  TX_HASH="$(grep -oE '\b[0-9a-f]{64}\b' "$errors" | tail -1)"
+  for ((attempt = 1; attempt <= SUBMIT_ATTEMPTS; attempt++)); do
+    if RESULT="$(stellar contract invoke --id "$contract" --network "$NETWORK" \
+      --source "$source" --send=yes -- "$@" 2>"$errors")"; then
+      TX_HASH="$(sed -n 's/.*Signing transaction: \([0-9a-f]\{64\}\).*/\1/p' "$errors" | tail -1)"
+      rm -f "$errors"
+      [[ -n "$TX_HASH" ]] || die "the CLI did not report a transaction hash"
+      return 0
+    fi
+    grep -q 'transaction submission failed' "$errors" || break
+    log "Submission conflict on $1, retrying ($attempt)"
+  done
+  cat "$errors" >&2
   rm -f "$errors"
+  return 1
 }
 
 spot_price() {
