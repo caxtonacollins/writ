@@ -45,8 +45,13 @@ pub fn extend_instance(env: &Env) {
         .extend_ttl(TTL_THRESHOLD, TTL_EXTEND_TO);
 }
 
-pub fn set_config(env: &Env, config: &Config) {
-    env.storage().instance().set(&DataKey::Config, config);
+/// Writes every instance key up front. Creating counters lazily would grow the
+/// instance entry later and break concurrent transactions simulated before that.
+pub fn initialize(env: &Env, config: &Config) {
+    let instance = env.storage().instance();
+    instance.set(&DataKey::Config, config);
+    instance.set(&DataKey::SeriesCount, &0u32);
+    instance.set(&DataKey::AskCount, &0u64);
 }
 
 pub fn config(env: &Env) -> Config {

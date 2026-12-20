@@ -36,7 +36,7 @@ pub struct OptionsMarket;
 #[contractimpl]
 impl OptionsMarket {
     pub fn __constructor(env: &Env, config: Config) {
-        storage::set_config(env, &config);
+        storage::initialize(env, &config);
     }
 
     /// Opens a new option series and deploys its token. Anyone may call it.

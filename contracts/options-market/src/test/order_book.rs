@@ -1,4 +1,4 @@
-use soroban_sdk::Address;
+use soroban_sdk::{testutils::storage::Instance as _, Address};
 
 use super::{World, EXPIRY, FUNDING, UNIT};
 use crate::{Error, OptionKind};
@@ -132,4 +132,17 @@ fn lists_asks_in_pages() {
     assert_eq!(page.len(), 2);
     assert_eq!(page.get_unchecked(0).price, PRICE + 1);
     assert!(w.market.list_asks(&id, &9, &2).is_empty());
+}
+
+#[test]
+fn trading_never_adds_instance_keys() {
+    let w = World::new();
+    let key_count = || {
+        w.env
+            .as_contract(&w.market.address, || w.env.storage().instance().all().len())
+    };
+    let initial = key_count();
+    let (seller, _, ask_id) = with_ask(&w);
+    w.market.cancel_ask(&seller, &ask_id);
+    assert_eq!(key_count(), initial);
 }
