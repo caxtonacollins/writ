@@ -1,7 +1,9 @@
-import type { AssembledTransaction, Result } from "@stellar/stellar-sdk/contract";
+import type { AssembledTransaction } from "@stellar/stellar-sdk/contract";
+import { Api } from "@stellar/stellar-sdk/rpc";
 import { Client as MarketClient, type Ask, type Series } from "../contracts/market";
 import { Client as UsdcClient } from "../contracts/mockUsdc";
 import { MARKET_ID, NETWORK_PASSPHRASE, RPC_URL, USDC_ID, XLM_ID } from "./config";
+import { explainSimulationError, type ErrorSource } from "./errors";
 import { fetchBalance, fetchSpot } from "./rpc";
 import { signerFor } from "./wallet";
 
@@ -29,22 +31,6 @@ export interface AccountData {
 }
 
 const PAGE_SIZE = 50;
-
-const ERROR_MESSAGES: Record<string, string> = {
-  Expired: "This series has expired.",
-  InsufficientPosition: "You have not written that many options in this series.",
-  InvalidAmount: "That amount is not available.",
-  AskNotFound: "This ask was already filled or cancelled.",
-  NotExpired: "This series has not expired yet.",
-  AlreadySettled: "This series is already settled.",
-  OraclePriceBeforeExpiry:
-    "The oracle has not published a price for the expiry yet. Try again in a few minutes.",
-  OracleStale: "The oracle price is too old to settle with.",
-  OracleDeviation: "Reflector and RedStone disagree too much to settle.",
-  OracleUnavailable: "The oracle has no price right now.",
-  NothingToReclaim: "You have no collateral left in this series.",
-  CooldownActive: "The faucet allows one claim per address every 24 hours.",
-};
 
 function marketClient(address?: string): MarketClient {
   return new MarketClient({
@@ -103,23 +89,19 @@ export async function fetchAccount(address: string, series: SeriesView[]): Promi
   return { xlm, usdc, holdings };
 }
 
-function explain(reason: string): string {
-  return ERROR_MESSAGES[reason] ?? `The contract rejected this action (${reason}).`;
-}
-
-async function send<T>(transaction: AssembledTransaction<Result<T>>): Promise<string> {
-  if (transaction.result.isErr()) {
-    throw new Error(explain(transaction.result.unwrapErr().message));
+async function send<T>(
+  transaction: AssembledTransaction<T>,
+  source: ErrorSource = "market",
+): Promise<string> {
+  const { simulation } = transaction;
+  if (simulation && Api.isSimulationError(simulation)) {
+    throw new Error(explainSimulationError(simulation.error, source));
   }
-  return submit(transaction);
-}
-
-async function submit<T>(transaction: AssembledTransaction<T>): Promise<string> {
   const sent = await transaction.signAndSend();
   const status = sent.getTransactionResponse?.status;
   const hash = sent.sendTransactionResponse?.hash;
   if (status !== "SUCCESS" || !hash) {
-    throw new Error("The transaction did not succeed. Nothing was changed.");
+    throw new Error("The transaction did not succeed, so no tokens moved. Try again.");
   }
   return hash;
 }
@@ -128,7 +110,10 @@ export const actions = {
   write: async (address: string, seriesId: number, amount: bigint) =>
     send(await marketClient(address).write({ writer: address, series_id: seriesId, amount })),
   close: async (address: string, seriesId: number, amount: bigint) =>
-    send(await marketClient(address).close({ writer: address, series_id: seriesId, amount })),
+    send(
+      await marketClient(address).close({ writer: address, series_id: seriesId, amount }),
+      "close",
+    ),
   postAsk: async (address: string, seriesId: number, amount: bigint, price: bigint) =>
     send(
       await marketClient(address).post_ask({ seller: address, series_id: seriesId, amount, price }),
@@ -150,6 +135,6 @@ export const actions = {
       rpcUrl: RPC_URL,
       ...signerFor(address),
     });
-    return submit(await client.faucet({ to: address }));
+    return send(await client.faucet({ to: address }), "faucet");
   },
 };

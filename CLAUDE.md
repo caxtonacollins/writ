@@ -97,28 +97,18 @@ Research done Dec 19, 2026. Treat every item marked **VERIFY** as unconfirmed un
 
 **Fallback:** if cross-crate builds or tests misbehave, pin the whole workspace to soroban-sdk 28. Nothing in the design depends on Protocol 30-only features.
 
-### B2. Oracles expose only the latest price — DESIGN CONSTRAINT
-Neither Reflector nor RedStone documents a historical price-at-timestamp lookup. RedStone per-asset feeds expose only the latest value and timestamp.
+### B2. Settlement price lookup — RESOLVED (Dec 20)
+Verified on testnet: Reflector has `price(asset, timestamp)` with 300 s ticks and about 20 h of history (`docs/oracle-notes.md`).
 
-**Mitigation:** settlement accepts the oracle's latest price only if its timestamp is `>= expiry`. A keeper calls `settle()` promptly after expiry. Settlement price and its timestamp are recorded on-chain and emitted in an event.
+**Decision (Caxton, Dec 20):** settle at Reflector's first tick at or after expiry, so the result does not depend on who settles or when. If that tick is gone, fall back to the latest price, which must be dated `>= expiry` and be at most `max_primary_age` old. Price and timestamp are recorded on-chain and emitted in an event.
 
 ### B3. RedStone testnet updates are slow — DESIGN CONSTRAINT
 RedStone pushes on deviation (0.01%–0.5%) or at least once per heartbeat (typically 12 or 24 hours). A strict freshness check will revert.
 
 **Mitigation:** Reflector is primary and must be fresh (`max_primary_age`, default 900 s). RedStone is a cross-check: if its price is younger than `max_secondary_age` (default 86 400 s), the primary must be within `max_deviation_bps` (default 300) of it, or settlement reverts. If RedStone is staler than that, settlement proceeds on Reflector alone and the event records `secondary_checked = false`.
 
-### B4. Reflector interface not fully confirmed — VERIFY DAY 1
-Reflector docs require JavaScript and could not be read. Reflector is SEP-40 compatible. Expected interface:
-
-```
-lastprice(asset: Asset) -> Option<PriceData>
-decimals() -> u32
-resolution() -> u32
-Asset = Stellar(Address) | Other(Symbol)
-PriceData { price: i128, timestamp: u64 }
-```
-
-Confirm decimals, timestamp units (seconds expected), XLM asset key and update interval by invoking the testnet contract (see §11). Adjust the oracle client in `options-market/src/oracle.rs` to match reality.
+### B4. Oracle interfaces — VERIFIED (Dec 20)
+Reflector matches SEP-40: 14 decimals, 300 s resolution, timestamps in seconds, asset `Other("XLM")`. RedStone is not SEP-40: string feed ids, `U256` prices with 8 decimals, millisecond timestamps, `read_price_history(feed_id, limit)`. The cross-check uses the RedStone price in force at the settlement tick. Details in `docs/oracle-notes.md`.
 
 ### B5. Testnet addresses may be stale — VERIFY DAY 1
 Addresses listed in docs (§9) were current at research time. Confirm each with an invoke before hardcoding. Never invent an address. Contract IDs go in `.env` / `deployments/testnet.json`, not in source.
@@ -208,19 +198,21 @@ struct Series {
     total_written: i128,
     settled: bool,
     settlement_price: i128,
+    settlement_time: u64,
     payoff_per_unit: i128,   // in collateral units per 10^7 option units
 }
 
 struct Ask { id: u64, seller: Address, series_id: u32, amount: i128, price: i128 }
 
 struct Config {
-    admin: Address,
     usdc: Address,
     xlm: Address,
     option_token_wasm: BytesN<32>,
     primary_oracle: Address,
+    primary_asset: Symbol,
     secondary_oracle: Address,
-    oracle_asset: Symbol,           // VERIFY: likely "XLM"
+    secondary_feed: String,
+    secondary_decimals: u32,
     max_primary_age: u64,
     max_secondary_age: u64,
     max_deviation_bps: u32,
@@ -251,7 +243,7 @@ Code examples in this file may carry explanatory comments; production code must 
 | `settle(series_id)` | none | `now >= expiry`, not settled. Reads oracles per §4 B2/B3. Stores price and payoff. |
 | `exercise(holder, series_id, amount)` | holder | Settled. Burns tokens, pays payoff. Zero-payoff exercise is allowed and simply burns. |
 | `reclaim(writer, series_id)` | writer | Settled. Pays remainder for writer's full position once; clears position. |
-| `get_series`, `list_series`, `get_ask`, `list_asks(series_id)`, `position(writer, series_id)`, `config` | — | Read-only views. |
+| `get_series`, `series_count`, `list_series(offset, limit)`, `get_ask`, `list_asks(series_id, offset, limit)`, `position(writer, series_id)`, `config` | — | Read-only views. |
 
 ### 7.5 Errors (`#[contracterror]`)
 `InvalidStrike, InvalidExpiry, SeriesExists, SeriesNotFound, Expired, NotExpired, AlreadySettled, NotSettled, InvalidAmount, InsufficientPosition, AskNotFound, NotAskOwner, OracleUnavailable, OracleStale, OraclePriceBeforeExpiry, OracleDeviation, MathOverflow, NothingToReclaim`.

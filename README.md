@@ -139,6 +139,16 @@ Every row is a real testnet transaction produced by `scripts/lifecycle.sh`. The 
 | Exercise | Put, out of the money | [`29a057a8d956…`](https://stellar.expert/explorer/testnet/tx/29a057a8d956716e9e030a7f644968137239897c0d38237224e6cdcc85499193) |
 | Reclaim | Put, out of the money | [`863f59f5a4eb…`](https://stellar.expert/explorer/testnet/tx/863f59f5a4eb17c28165bebd514eae79a0c1b64b5e088f774021d134bb2b296e) |
 
+### Keeper and app
+
+The keeper settled series 8 on its own, 37 seconds after expiry. The position was then redeemed through the web app.
+
+| Action | Transaction |
+|---|---|
+| Settle (keeper) | [`65306845cce8…`](https://stellar.expert/explorer/testnet/tx/65306845cce8517bea2f27e0568bcbc5cc3016dd9a7d3b38a9a097766b230431) |
+| Exercise (app) | [`cb71afc5eb25…`](https://stellar.expert/explorer/testnet/tx/cb71afc5eb25c75961a9ce81245d542ad515f694dea8edf3849338bb37fcc2b7) |
+| Reclaim (app) | [`301c387cdca2…`](https://stellar.expert/explorer/testnet/tx/301c387cdca244a490386b04e0309b6bb9d7b75237ff137e84a80ade97838d2a) |
+
 ---
 
 ## Quick start

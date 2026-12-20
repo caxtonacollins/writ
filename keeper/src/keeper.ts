@@ -1,6 +1,8 @@
 import { basicNodeSigner } from "@stellar/stellar-sdk/contract";
+import { Api } from "@stellar/stellar-sdk/rpc";
 import type { KeeperConfig } from "./config";
 import { Client, type Series } from "./contracts/market";
+import { contractErrorName } from "./errors";
 import { seriesToSettle } from "./selector";
 
 const PAGE_SIZE = 50;
@@ -41,8 +43,9 @@ async function fetchAllSeries(client: Client): Promise<Series[]> {
 
 async function settle(client: Client, seriesId: number): Promise<string> {
   const transaction = await client.settle({ series_id: seriesId });
-  if (transaction.result.isErr()) {
-    const reason = transaction.result.unwrapErr().message;
+  const { simulation } = transaction;
+  if (simulation && Api.isSimulationError(simulation)) {
+    const reason = contractErrorName(simulation.error) ?? simulation.error;
     return RETRYABLE_ERRORS.has(reason)
       ? `Series ${seriesId}: waiting for an oracle price (${reason})`
       : `Series ${seriesId}: cannot settle yet (${reason})`;
