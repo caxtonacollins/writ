@@ -100,30 +100,44 @@ The market and the token contracts use different Soroban SDK versions because Op
 
 ## Deployed contracts (testnet)
 
-Populated by `scripts/deploy.sh` and mirrored in [`deployments/testnet.json`](deployments/testnet.json).
+Deployed by `scripts/deploy.sh` and recorded in [`deployments/testnet.json`](deployments/testnet.json) with each contract's Wasm hash. With the pinned toolchain, `make build` from a fresh clone printed the same hashes, so you can check the deployment against the source.
 
 | Contract | ID |
 |---|---|
-| Writ Market | `pending deployment` |
-| Option token Wasm hash | `pending deployment` |
-| Mock USDC | `pending deployment` |
-| Reflector oracle | `pending verification` |
-| RedStone oracle | `pending verification` |
+| Writ market | [`CDQZ32IFDW2TSUPWX3MNEYM7K74D7YE7UU2JJKSMEILWVCLSL2ZO5SJO`](https://stellar.expert/explorer/testnet/contract/CDQZ32IFDW2TSUPWX3MNEYM7K74D7YE7UU2JJKSMEILWVCLSL2ZO5SJO) |
+| Option token Wasm hash | `88d46e838c545c043c29e71323557ff3d61e16bb42bef8c761a8034fa3d5c297` |
+| Mock USDC | [`CDZ63KSRSWXCILRMC4QN2RF644XHINFMF2GREULIHSFWOWMJL4KU5FNL`](https://stellar.expert/explorer/testnet/contract/CDZ63KSRSWXCILRMC4QN2RF644XHINFMF2GREULIHSFWOWMJL4KU5FNL) |
+| XLM (native asset contract) | [`CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`](https://stellar.expert/explorer/testnet/contract/CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC) |
+| Reflector oracle (third party) | [`CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63`](https://stellar.expert/explorer/testnet/contract/CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63) |
+| RedStone oracle (third party) | [`CBIHT4HVRIT5OMVLSXZ44J2ZAXYBDDGOSCN3LTN2DOC6SWHDS5IP6BK3`](https://stellar.expert/explorer/testnet/contract/CBIHT4HVRIT5OMVLSXZ44J2ZAXYBDDGOSCN3LTN2DOC6SWHDS5IP6BK3) |
 
 ## On-chain proof
 
-Every row below is a real testnet transaction produced by `scripts/lifecycle.sh`.
+Every row is a real testnet transaction produced by `scripts/lifecycle.sh`. The same table is in [docs/lifecycle-proof.md](docs/lifecycle-proof.md).
 
-| Step | Series | Transaction |
+- **Call, in the money** (series 7): strike 0.1082075 USD, settled at 0.1205672 USD with the oracle price of 2026-12-20T13:40:00Z, payoff 0.1025129 per option.
+- **Put, out of the money** (series 11): strike 0.1082075 USD, settled at 0.1205672 USD with the oracle price of 2026-12-20T13:40:00Z, payoff 0 per option.
+
+| Action | Series | Transaction |
 |---|---|---|
-| Create series | — | `pending` |
-| Write | — | `pending` |
-| Post ask | — | `pending` |
-| Fill | — | `pending` |
-| Settle (in the money) | — | `pending` |
-| Exercise | — | `pending` |
-| Reclaim | — | `pending` |
-| Settle (out of the money) | — | `pending` |
+| Create series | Call, in the money | [`b3c1fd3a8c0b…`](https://stellar.expert/explorer/testnet/tx/b3c1fd3a8c0b326cdecaa61fdff588688608de9a5eb9f43d577fa4ecf4e1e5eb) |
+| Write | Call, in the money | [`c3f18465bff9…`](https://stellar.expert/explorer/testnet/tx/c3f18465bff979a9ed9fe560749e90843bd9f174afeb22ca0571caad1e1efca9) |
+| Close part of the position | Call, in the money | [`2eaef2388e33…`](https://stellar.expert/explorer/testnet/tx/2eaef2388e33495df6554e12e01eda676917a4e6caa6459e8abb8a5c4ca1ba44) |
+| Post ask | Call, in the money | [`252f967fc0e3…`](https://stellar.expert/explorer/testnet/tx/252f967fc0e36c12bd896f07e8661cbabe0ccd968e1270ae698444549d479c49) |
+| Fill (partial) | Call, in the money | [`c50337f2c90d…`](https://stellar.expert/explorer/testnet/tx/c50337f2c90d6e8890451cf0db74b073cb004bfb34d977d341daa547266d1d3a) |
+| Cancel the rest of the ask | Call, in the money | [`d5d9fa5036ee…`](https://stellar.expert/explorer/testnet/tx/d5d9fa5036ee439624ed127d79d7faf5f67759b4943da0fcd23f972373668b55) |
+| Create series | Put, out of the money | [`7610aa2bf509…`](https://stellar.expert/explorer/testnet/tx/7610aa2bf5090423b4baeb68de4b1ae7661e47fc7c92af27fb6b99b1fcd8ed82) |
+| Write | Put, out of the money | [`1201259ff070…`](https://stellar.expert/explorer/testnet/tx/1201259ff070acc7fcb0798e908a9c089523b3424df0973953aeb43b0caa1919) |
+| Close part of the position | Put, out of the money | [`9235c395c1ae…`](https://stellar.expert/explorer/testnet/tx/9235c395c1aee639d0e0c6ec4efa31e2f19c634e69b3431a5861503e6c6567cd) |
+| Post ask | Put, out of the money | [`f646aae42a2d…`](https://stellar.expert/explorer/testnet/tx/f646aae42a2d11386877e5f1b67febe474cf750777d4da4b200284a74a588ae7) |
+| Fill (partial) | Put, out of the money | [`84ac91c3d930…`](https://stellar.expert/explorer/testnet/tx/84ac91c3d930d421cdc2665854b584251164000859978050b0e5642c5487562b) |
+| Cancel the rest of the ask | Put, out of the money | [`d023991034e4…`](https://stellar.expert/explorer/testnet/tx/d023991034e41808e214d954c02b752a531ac62ab5cfab5fcc1549e298391c86) |
+| Settle | Call, in the money | [`f5b74a7c12bf…`](https://stellar.expert/explorer/testnet/tx/f5b74a7c12bf601726a57adefe3299f66777149c6501493b8a0eae30d51e9ee3) |
+| Settle | Put, out of the money | [`1ca27c96491c…`](https://stellar.expert/explorer/testnet/tx/1ca27c96491cb8d019784fd4d320a46183290ef22b567a718979624b14e61d09) |
+| Exercise | Call, in the money | [`e29a68447bb0…`](https://stellar.expert/explorer/testnet/tx/e29a68447bb023601de80ba18b553e92dc1e2d6a63c13d4ce19b01b6988d078e) |
+| Reclaim | Call, in the money | [`87d0a8694bd2…`](https://stellar.expert/explorer/testnet/tx/87d0a8694bd29f69f3f95ee6b55deea62f0b451f40a6e1dd682b24d39861e6ca) |
+| Exercise | Put, out of the money | [`29a057a8d956…`](https://stellar.expert/explorer/testnet/tx/29a057a8d956716e9e030a7f644968137239897c0d38237224e6cdcc85499193) |
+| Reclaim | Put, out of the money | [`863f59f5a4eb…`](https://stellar.expert/explorer/testnet/tx/863f59f5a4eb17c28165bebd514eae79a0c1b64b5e088f774021d134bb2b296e) |
 
 ---
 
@@ -172,11 +186,12 @@ Open http://localhost:5173, connect a testnet wallet (Freighter, Varial, xBull o
 ```bash
 cp .env.example .env
 stellar keys generate deployer --network testnet --fund
+rm deployments/testnet.json
 make deploy
 make seed
 ```
 
-`make deploy` writes contract IDs to `deployments/testnet.json` and skips anything already deployed from the same build. A market you deploy starts empty; `make seed` opens 12 series and posts asks on them. It takes a few minutes and can be run again to resume.
+`make deploy` writes contract IDs to `deployments/testnet.json` and skips any contract that file already lists with the same Wasm hash, which is why you remove it first. A market you deploy starts empty; `make seed` opens 12 series and posts asks on them. It takes a few minutes and can be run again to resume.
 
 To reproduce the proof table end to end, which waits about 10 minutes for a real expiry:
 
