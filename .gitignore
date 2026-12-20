@@ -46,3 +46,11 @@ next-env.d.ts
 .eslintcache
 .turbo
 .swc
+
+# rust
+target/
+test_snapshots/
+
+# node
+node_modules/
+dist/
