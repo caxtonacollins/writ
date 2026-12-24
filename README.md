@@ -4,6 +4,8 @@ Fully on-chain options on Stellar. Write covered calls and cash-secured puts on 
 
 Built for **Stellar Hacks: Full Orbit** (December 2026). Testnet only.
 
+**Live app: [writoption.vercel.app](https://writoption.vercel.app)**, connected to the testnet deployment below.
+
 ![Writ options chain: calls and puts on XLM by expiry and strike, with on-chain asks and Black-Scholes reference prices](docs/images/chain.png)
 
 ---
@@ -183,7 +185,7 @@ make test
 
 ### Run the app
 
-The repository already points at our testnet deployment, so you can skip deploying and go straight to the app:
+The quickest way is the hosted copy at [writoption.vercel.app](https://writoption.vercel.app). To run it locally instead: the repository already points at our testnet deployment, so you can skip deploying and go straight to the app:
 
 ```bash
 cd app
