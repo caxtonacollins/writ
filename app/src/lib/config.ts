@@ -7,6 +7,7 @@ export const USDC_ID = deployment.mockUsdc;
 export const XLM_ID = deployment.xlm;
 export const REFLECTOR_ID = deployment.reflector;
 export const FRIENDBOT_URL = "https://friendbot.stellar.org";
+export const SOURCE_URL = "https://github.com/caxtonacollins/writ";
 
 export const transactionUrl = (hash: string) =>
   `https://stellar.expert/explorer/testnet/tx/${hash}`;

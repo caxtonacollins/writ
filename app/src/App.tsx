@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { Chain } from "./components/Chain";
 import { Faucet } from "./components/Faucet";
+import { LiveBackground } from "./components/LiveBackground";
 import { NoticeBar } from "./components/NoticeBar";
 import { Portfolio } from "./components/Portfolio";
 import { Write } from "./components/Write";
 import { useNow } from "./hooks/useNow";
 import { useWrit } from "./hooks/useWrit";
-import { contractUrl, MARKET_ID } from "./lib/config";
+import { contractUrl, MARKET_ID, SOURCE_URL } from "./lib/config";
 import { formatUnits, formatUsd, shortAddress } from "./lib/format";
 
 const TABS = ["Chain", "Write", "Portfolio", "Faucet"] as const;
@@ -17,9 +18,12 @@ export function App() {
   const now = useNow();
   const [tab, setTab] = useState<Tab>("Chain");
   const { market, account, address, busy, run } = writ;
+  const openSeries = market?.series.filter((series) => Number(series.expiry) > now) ?? [];
+  const openAsks = openSeries.reduce((count, series) => count + series.asks.length, 0);
 
   return (
     <div className="page">
+      <LiveBackground />
       <header className="masthead">
         <h1 className="brand">
           <img src="/logo.svg" alt="" width="36" height="36" />
@@ -66,9 +70,38 @@ export function App() {
         {!market && !writ.loadError && <p className="empty">Loading the market from testnet…</p>}
         {market && (
           <>
-            <p className="spot">
-              XLM <strong>{formatUsd(market.spot)}</strong> USD <span>Reflector oracle</span>
-            </p>
+            <section className="hero" aria-label="Market overview">
+              {tab === "Chain" && (
+                <div className="hero-copy">
+                  <p className="eyebrow">
+                    <span className="live-dot" aria-hidden="true" />
+                    Live on Stellar testnet
+                  </p>
+                  <h2>Options with nobody in the middle.</h2>
+                  <p className="muted">
+                    Collateral stays in the contract. After expiry anyone can settle a series
+                    against the Reflector oracle, and holders and writers redeem without asking
+                    anyone.
+                  </p>
+                </div>
+              )}
+              <dl className="stats">
+                <div>
+                  <dt>XLM spot, Reflector</dt>
+                  <dd>
+                    {formatUsd(market.spot)} <small>USD</small>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Open series</dt>
+                  <dd>{openSeries.length}</dd>
+                </div>
+                <div>
+                  <dt>Open asks</dt>
+                  <dd>{openAsks}</dd>
+                </div>
+              </dl>
+            </section>
             {tab === "Chain" && (
               <Chain market={market} now={now} address={address} busy={busy} run={run} />
             )}
@@ -94,6 +127,10 @@ export function App() {
         Stellar testnet only. Unaudited.{" "}
         <a href={contractUrl(MARKET_ID)} target="_blank" rel="noreferrer">
           Market contract
+        </a>{" "}
+        ·{" "}
+        <a href={SOURCE_URL} target="_blank" rel="noreferrer">
+          Source code
         </a>
       </footer>
     </div>
