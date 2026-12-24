@@ -1,8 +1,10 @@
-# Writ
+# <img src="app/public/logo.svg" alt="" width="40" height="40" align="top" /> Writ
 
 Fully on-chain options on Stellar. Write covered calls and cash-secured puts on XLM, trade them as tokens, and settle permissionlessly against Reflector and RedStone oracles. Built with Soroban.
 
 Built for **Stellar Hacks: Full Orbit** (December 2026). Testnet only.
+
+![Writ options chain: calls and puts on XLM by expiry and strike, with on-chain asks and Black-Scholes reference prices](docs/images/chain.png)
 
 ---
 
@@ -262,7 +264,7 @@ CI runs formatting, Clippy, contract tests, and the app and keeper builds on eve
 - [Soroban](https://developers.stellar.org/docs/build/smart-contracts) smart contracts
 - [OpenZeppelin Contracts for Stellar](https://docs.openzeppelin.com/stellar-contracts)
 - [Reflector](https://reflector.network) and [RedStone](https://www.redstone.finance) oracles
-- [Scaffold Stellar](https://developers.stellar.org/docs/tools/scaffold-stellar)
+- [Stellar CLI](https://developers.stellar.org/docs/tools/cli) TypeScript contract bindings
 - [Stellar Wallets Kit](https://stellarwalletskit.dev)
 
 ## License
