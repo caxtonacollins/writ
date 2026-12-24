@@ -1,6 +1,14 @@
 import { useState } from "react";
 import type { RunAction } from "../hooks/useWrit";
-import { formatExpiry, formatUnits, formatUsd, parseUnits, premium, toNumber } from "../lib/format";
+import {
+  formatExpiry,
+  formatTimeLeft,
+  formatUnits,
+  formatUsd,
+  parseUnits,
+  premium,
+  toNumber,
+} from "../lib/format";
 import { actions, type Kind, type MarketData, type SeriesView } from "../lib/market";
 import { blackScholes } from "../lib/pricing";
 
@@ -74,7 +82,7 @@ export function Chain({ market, now, address, busy, run }: ChainProps) {
 
   return (
     <section>
-      <div className="toolbar">
+      <div className="toolbar card">
         <label>
           Volatility for reference prices (%)
           <input
@@ -104,7 +112,10 @@ export function Chain({ market, now, address, busy, run }: ChainProps) {
       {groupByExpiry(open).map(([expiry, rows]) => (
         <div className="table-scroll" key={String(expiry)}>
           <table className="chain">
-            <caption>Expires {formatExpiry(expiry)}</caption>
+            <caption>
+              Expires {formatExpiry(expiry)}
+              <span className="countdown">{formatTimeLeft(Number(expiry) - now)}</span>
+            </caption>
             <thead>
               <tr>
                 <th>Call reference</th>
