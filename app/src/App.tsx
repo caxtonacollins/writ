@@ -21,7 +21,10 @@ export function App() {
   return (
     <div className="page">
       <header className="masthead">
-        <h1>Writ</h1>
+        <h1 className="brand">
+          <img src="/logo.svg" alt="" width="36" height="36" />
+          Writ
+        </h1>
         <nav aria-label="Screens">
           {TABS.map((name) => (
             <button
