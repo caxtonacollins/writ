@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { collateralFor, formatUnits, parseUnits, premium } from "./format";
+import { collateralFor, formatTimeLeft, formatUnits, parseUnits, premium } from "./format";
 
 describe("parseUnits", () => {
   it("parses decimals exactly", () => {
@@ -29,5 +29,18 @@ describe("contract rounding", () => {
     expect(premium(40_000_000n, 200_000n)).toBe(800_000n);
     expect(collateralFor("Put", 4_500_000n, 1n)).toBe(1n);
     expect(collateralFor("Call", 4_500_000n, 7n)).toBe(7n);
+  });
+});
+
+describe("formatTimeLeft", () => {
+  it("uses the two largest units", () => {
+    expect(formatTimeLeft(13 * 86_400 + 5 * 3_600 + 59)).toBe("13 d 5 h left");
+    expect(formatTimeLeft(2 * 3_600 + 30 * 60)).toBe("2 h 30 min left");
+    expect(formatTimeLeft(150)).toBe("2 min left");
+  });
+
+  it("never shows zero minutes before expiry", () => {
+    expect(formatTimeLeft(20)).toBe("1 min left");
+    expect(formatTimeLeft(0)).toBe("expired");
   });
 });

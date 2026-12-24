@@ -55,3 +55,19 @@ export function premium(amount: bigint, price: bigint): bigint {
 export function collateralFor(kind: "Call" | "Put", strike: bigint, amount: bigint): bigint {
   return kind === "Call" ? amount : premium(amount, strike);
 }
+
+export function formatTimeLeft(seconds: number): string {
+  if (seconds <= 0) {
+    return "expired";
+  }
+  const days = Math.floor(seconds / 86_400);
+  const hours = Math.floor((seconds % 86_400) / 3_600);
+  const minutes = Math.floor((seconds % 3_600) / 60);
+  if (days > 0) {
+    return `${days} d ${hours} h left`;
+  }
+  if (hours > 0) {
+    return `${hours} h ${minutes} min left`;
+  }
+  return `${Math.max(minutes, 1)} min left`;
+}
