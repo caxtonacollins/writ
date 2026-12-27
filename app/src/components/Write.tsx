@@ -20,7 +20,7 @@ export function Write({ market, now, address, busy, run }: WriteProps) {
   const series = open.find((item) => item.id === selectedId) ?? open[0];
 
   if (!series) {
-    return <p className="empty">No open series to write right now.</p>;
+    return <p className="empty">No open series to write right now. Open one below.</p>;
   }
 
   const amount = parseUnits(amountText);

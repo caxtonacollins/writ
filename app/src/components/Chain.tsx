@@ -82,7 +82,7 @@ export function Chain({ market, now, address, busy, run }: ChainProps) {
 
   return (
     <section>
-      <div className="toolbar card">
+      <div className="toolbar">
         <label>
           Volatility for reference prices (%)
           <input

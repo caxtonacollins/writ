@@ -1,4 +1,6 @@
 import type { RunAction } from "../hooks/useWrit";
+import { SellForm } from "./SellForm";
+import { PortfolioSkeleton } from "./Skeleton";
 import { formatExpiry, formatUnits } from "../lib/format";
 import {
   actions,
@@ -27,7 +29,7 @@ export function Portfolio({ market, account, now, address, busy, run }: Portfoli
     return <p className="empty">Connect a wallet to see your positions.</p>;
   }
   if (!account) {
-    return <p className="empty">Loading your positions…</p>;
+    return <PortfolioSkeleton />;
   }
 
   const held = account.holdings.filter((holding) => holding.held > 0n);
@@ -63,7 +65,19 @@ export function Portfolio({ market, account, now, address, busy, run }: Portfoli
         </button>
       );
     }
-    return Number(series.expiry) <= now ? settleButton(series) : null;
+    if (Number(series.expiry) <= now) {
+      return settleButton(series);
+    }
+    return (
+      <SellForm
+        key={`${series.id}-${amount}`}
+        series={series}
+        held={amount}
+        address={address}
+        busy={busy}
+        run={run}
+      />
+    );
   };
 
   const writtenAction = ({ series, written: amount, held: tokens }: Holding) => {
@@ -100,7 +114,7 @@ export function Portfolio({ market, account, now, address, busy, run }: Portfoli
     <section className="portfolio">
       <PositionTable
         title="Options you hold"
-        empty="You hold no option tokens. Buy some from the chain."
+        empty="You hold no option tokens. Buy some from the chain or write them."
         rows={held.map((holding) => ({
           key: String(holding.series.id),
           series: holding.series,

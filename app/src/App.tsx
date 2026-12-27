@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { Chain } from "./components/Chain";
+import { CreateSeries } from "./components/CreateSeries";
 import { Faucet } from "./components/Faucet";
 import { LiveBackground } from "./components/LiveBackground";
 import { NoticeBar } from "./components/NoticeBar";
 import { Portfolio } from "./components/Portfolio";
+import { BalanceSkeleton, MarketSkeleton } from "./components/Skeleton";
 import { Write } from "./components/Write";
 import { useNow } from "./hooks/useNow";
 import { useWrit } from "./hooks/useWrit";
@@ -42,10 +44,12 @@ export function App() {
           ))}
         </nav>
         <div className="account">
-          {account && (
+          {account ? (
             <span className="balances">
               {formatUnits(account.xlm)} XLM, {formatUnits(account.usdc)} mUSDC
             </span>
+          ) : (
+            address && <BalanceSkeleton />
           )}
           {address ? (
             <button onClick={() => void writ.disconnect()}>
@@ -67,46 +71,37 @@ export function App() {
       )}
 
       <main>
-        {!market && !writ.loadError && <p className="empty">Loading the market from testnet…</p>}
+        {!market && !writ.loadError && <MarketSkeleton />}
         {market && (
           <>
-            <section className="hero" aria-label="Market overview">
-              {tab === "Chain" && (
-                <div className="hero-copy">
-                  <p className="eyebrow">
-                    <span className="live-dot" aria-hidden="true" />
-                    Live on Stellar testnet
-                  </p>
-                  <h2>Options with nobody in the middle.</h2>
-                  <p className="muted">
-                    Collateral stays in the contract. After expiry anyone can settle a series
-                    against the Reflector oracle, and holders and writers redeem without asking
-                    anyone.
-                  </p>
-                </div>
-              )}
-              <dl className="stats">
-                <div>
-                  <dt>XLM spot, Reflector</dt>
-                  <dd>
-                    {formatUsd(market.spot)} <small>USD</small>
-                  </dd>
-                </div>
-                <div>
-                  <dt>Open series</dt>
-                  <dd>{openSeries.length}</dd>
-                </div>
-                <div>
-                  <dt>Open asks</dt>
-                  <dd>{openAsks}</dd>
-                </div>
-              </dl>
-            </section>
+            <dl className="stats">
+              <div>
+                <dt>XLM spot (Reflector)</dt>
+                <dd>{formatUsd(market.spot)} USD</dd>
+              </div>
+              <div>
+                <dt>Open series</dt>
+                <dd>{openSeries.length}</dd>
+              </div>
+              <div>
+                <dt>Open asks</dt>
+                <dd>{openAsks}</dd>
+              </div>
+            </dl>
             {tab === "Chain" && (
               <Chain market={market} now={now} address={address} busy={busy} run={run} />
             )}
             {tab === "Write" && (
-              <Write market={market} now={now} address={address} busy={busy} run={run} />
+              <>
+                <Write market={market} now={now} address={address} busy={busy} run={run} />
+                <CreateSeries
+                  spot={market.spot}
+                  now={now}
+                  address={address}
+                  busy={busy}
+                  run={run}
+                />
+              </>
             )}
             {tab === "Portfolio" && (
               <Portfolio
