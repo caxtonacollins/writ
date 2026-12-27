@@ -195,6 +195,8 @@ npm run dev
 
 Open http://localhost:5173, connect a testnet wallet (Freighter, Varial, xBull or Albedo), and open the Faucet tab for XLM and mUSDC. Then write or buy an option.
 
+Everything in the lifecycle is available in the app: open a new series and write it (Write), buy from the order book (Chain), and from Portfolio resell options you hold, close or cancel before expiry, then settle, exercise and reclaim after it.
+
 ### Deploy your own copy
 
 ```bash
