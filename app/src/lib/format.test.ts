@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { collateralFor, formatTimeLeft, formatUnits, parseUnits, premium } from "./format";
+import {
+  collateralFor,
+  formatTimeLeft,
+  formatUnits,
+  parseUnits,
+  parseUtcDateTime,
+  premium,
+  toUtcDateTime,
+} from "./format";
 
 describe("parseUnits", () => {
   it("parses decimals exactly", () => {
@@ -42,5 +50,17 @@ describe("formatTimeLeft", () => {
   it("never shows zero minutes before expiry", () => {
     expect(formatTimeLeft(20)).toBe("1 min left");
     expect(formatTimeLeft(0)).toBe("expired");
+  });
+});
+
+describe("UTC date-time inputs", () => {
+  it("reads datetime-local values as UTC", () => {
+    expect(parseUtcDateTime("2027-01-10T08:00")).toBe(1_799_568_000);
+    expect(toUtcDateTime(1_799_568_000)).toBe("2027-01-10T08:00");
+  });
+
+  it("rejects malformed values", () => {
+    expect(parseUtcDateTime("")).toBeNull();
+    expect(parseUtcDateTime("2027-13-40T08:00")).toBeNull();
   });
 });

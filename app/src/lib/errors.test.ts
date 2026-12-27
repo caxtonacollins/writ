@@ -7,6 +7,7 @@ describe("explainSimulationError", () => {
   it("explains market errors", () => {
     expect(explainSimulationError(contractError(7), "market")).toMatch(/already settled/);
     expect(explainSimulationError(contractError(15), "market")).toMatch(/few minutes/);
+    expect(explainSimulationError(contractError(3), "market")).toMatch(/already exists/);
   });
 
   it("tells a missing position from a missing XLM balance", () => {

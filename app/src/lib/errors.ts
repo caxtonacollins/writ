@@ -8,6 +8,9 @@ const FAUCET_COOLDOWN_ERROR = 1;
 const INSUFFICIENT_BALANCE = "Your wallet does not hold enough tokens for this.";
 
 const MARKET_MESSAGES: Record<string, string> = {
+  InvalidStrike: "The strike must be above zero.",
+  InvalidExpiry: "The expiry must be at least five minutes from now.",
+  SeriesExists: "A series with this type, strike and expiry already exists.",
   Expired: "This series has expired.",
   InsufficientPosition: "You have not written that many options in this series.",
   InvalidAmount: "That amount is not available.",

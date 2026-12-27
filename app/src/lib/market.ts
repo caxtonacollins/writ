@@ -107,6 +107,14 @@ async function send<T>(
 }
 
 export const actions = {
+  createSeries: async (address: string, kind: Kind, strike: bigint, expiry: bigint) =>
+    send(
+      await marketClient(address).create_series({
+        kind: { tag: kind, values: undefined },
+        strike,
+        expiry,
+      }),
+    ),
   write: async (address: string, seriesId: number, amount: bigint) =>
     send(await marketClient(address).write({ writer: address, series_id: seriesId, amount })),
   close: async (address: string, seriesId: number, amount: bigint) =>

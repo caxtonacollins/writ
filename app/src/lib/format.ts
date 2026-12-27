@@ -71,3 +71,16 @@ export function formatTimeLeft(seconds: number): string {
   }
   return `${Math.max(minutes, 1)} min left`;
 }
+
+/** Reads a datetime-local value such as "2027-01-10T08:00" as UTC, in unix seconds. */
+export function parseUtcDateTime(text: string): number | null {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(text)) {
+    return null;
+  }
+  const millis = Date.parse(`${text}:00Z`);
+  return Number.isNaN(millis) ? null : millis / 1000;
+}
+
+export function toUtcDateTime(seconds: number): string {
+  return new Date(seconds * 1000).toISOString().slice(0, 16);
+}
