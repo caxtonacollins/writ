@@ -3,8 +3,8 @@ import { Api } from "@stellar/stellar-sdk/rpc";
 import { Client as MarketClient, type Ask, type Series } from "../contracts/market";
 import { Client as UsdcClient } from "../contracts/mockUsdc";
 import { MARKET_ID, NETWORK_PASSPHRASE, RPC_URL, USDC_ID, XLM_ID } from "./config";
-import { explainSimulationError, type ErrorSource } from "./errors";
-import { fetchBalance, fetchSpot } from "./rpc";
+import { explainSimulationError, isWalletRejection, type ErrorSource } from "./errors";
+import { fetchBalance, fetchSpot, transactionSucceeded } from "./rpc";
 import { signerFor } from "./wallet";
 
 export type Kind = Series["kind"]["tag"];
@@ -89,6 +89,25 @@ export async function fetchAccount(address: string, series: SeriesView[]): Promi
   return { xlm, usdc, holdings };
 }
 
+function toHex(bytes: Uint8Array): string {
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function hashIfLanded<T>(
+  transaction: AssembledTransaction<T>,
+  error: unknown,
+): Promise<string | null> {
+  if (!transaction.built || isWalletRejection(error)) {
+    return null;
+  }
+  const hash = toHex(transaction.built.hash());
+  try {
+    return (await transactionSucceeded(hash)) ? hash : null;
+  } catch {
+    return null;
+  }
+}
+
 async function send<T>(
   transaction: AssembledTransaction<T>,
   source: ErrorSource = "market",
@@ -97,7 +116,16 @@ async function send<T>(
   if (simulation && Api.isSimulationError(simulation)) {
     throw new Error(explainSimulationError(simulation.error, source));
   }
-  const sent = await transaction.signAndSend();
+  let sent: Awaited<ReturnType<typeof transaction.signAndSend>>;
+  try {
+    sent = await transaction.signAndSend();
+  } catch (error) {
+    const landedHash = await hashIfLanded(transaction, error);
+    if (landedHash) {
+      return landedHash;
+    }
+    throw error;
+  }
   const status = sent.getTransactionResponse?.status;
   const hash = sent.sendTransactionResponse?.hash;
   if (status !== "SUCCESS" || !hash) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { explainSimulationError } from "./errors";
+import { explainSimulationError, isWalletRejection } from "./errors";
 
 const contractError = (code: number) => `HostError: Error(Contract, #${code})\nEvent log`;
 
@@ -23,5 +23,19 @@ describe("explainSimulationError", () => {
   it("falls back for unknown errors", () => {
     expect(explainSimulationError(contractError(999), "market")).toMatch(/error 999/);
     expect(explainSimulationError("timeout", "market")).toMatch(/Try again/);
+  });
+});
+
+describe("isWalletRejection", () => {
+  it("recognises the wallet's user-rejected code", () => {
+    expect(isWalletRejection({ code: -4, message: "The user rejected this request." })).toBe(true);
+  });
+
+  it("ignores other errors", () => {
+    expect(isWalletRejection({ code: -1, message: "Internal error" })).toBe(false);
+    expect(isWalletRejection(new TypeError("Cannot convert undefined or null to object"))).toBe(
+      false,
+    );
+    expect(isWalletRejection(null)).toBe(false);
   });
 });

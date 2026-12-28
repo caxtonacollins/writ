@@ -43,3 +43,17 @@ export async function fetchSpot(): Promise<number> {
   }
   return Number(data.price) / 10 ** REFLECTOR_DECIMALS;
 }
+
+const LANDED_CHECKS = 6;
+const LANDED_CHECK_MILLISECONDS = 2_000;
+
+export async function transactionSucceeded(hash: string): Promise<boolean> {
+  for (let check = 0; check < LANDED_CHECKS; check++) {
+    const response = await server.getTransaction(hash);
+    if (response.status !== Api.GetTransactionStatus.NOT_FOUND) {
+      return response.status === Api.GetTransactionStatus.SUCCESS;
+    }
+    await new Promise((resolve) => setTimeout(resolve, LANDED_CHECK_MILLISECONDS));
+  }
+  return false;
+}

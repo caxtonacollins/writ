@@ -45,3 +45,14 @@ export function explainSimulationError(error: string, source: ErrorSource): stri
   const name = Errors[code as keyof typeof Errors]?.message;
   return (name && MARKET_MESSAGES[name]) ?? `The contract rejected this action (error ${code}).`;
 }
+
+const WALLET_REJECTED_CODE = -4;
+
+export function isWalletRejection(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    error.code === WALLET_REJECTED_CODE
+  );
+}
